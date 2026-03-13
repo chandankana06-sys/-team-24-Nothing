@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexCart AI Control Panel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e3a5f;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-logo { display: flex; align-items: center; gap: 0.75rem; }
+    .header-logo .dot { width: 12px; height: 12px; background: #22c55e; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .header h1 { font-size: 1.4rem; font-weight: 800; background: linear-gradient(90deg,#38bdf8,#818cf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .status-pill { background: #052e16; color: #22c55e; padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid #166534; }
+    .refresh-btn { background: #1e40af; color: #fff; border: none; padding: 0.5rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: background 0.2s; }
+    .refresh-btn:hover { background: #2563eb; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding: 1.5rem 2rem; }
+    .stat-card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #334155;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before { content:''; position:absolute; top:-30px; right:-30px; width:80px; height:80px; border-radius:50%; opacity:0.15; }
+    .stat-card.blue::before { background:#38bdf8; }
+    .stat-card.green::before { background:#22c55e; }
+    .stat-card.orange::before { background:#f97316; }
+    .stat-card.purple::before { background:#a78bfa; }
+    .stat-label { font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+    .stat-val { font-size: 2rem; font-weight: 800; }
+    .stat-card.blue .stat-val { color: #38bdf8; }
+    .stat-card.green .stat-val { color: #22c55e; }
+    .stat-card.orange .stat-val { color: #f97316; }
+    .stat-card.purple .stat-val { color: #a78bfa; }
+    .stat-sub { font-size: 0.75rem; color: #64748b; margin-top: 0.25rem; }
+
+    /* Main content */
+    .content { padding: 0 2rem 2rem; }
+    .section-title { font-size: 1.1rem; font-weight: 700; color: #cbd5e1; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section-title svg { opacity: 0.7; }
+
+    /* AI Insights */
+    .ai-box {
+      background: linear-gradient(135deg, #1e1b4b, #1e293b);
+      border: 1px solid #4f46e5;
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .ai-box h3 { color: #818cf8; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; }
+    .ai-insight { font-size: 0.92rem; color: #c7d2fe; line-height: 1.7; }
+    .ai-insight span { color: #38bdf8; font-weight: 700; }
+
+    /* Orders Table */
+    .orders-box { background: #1e293b; border-radius: 16px; border: 1px solid #334155; overflow: hidden; }
+    .orders-box table { width: 100%; border-collapse: collapse; }
+    .orders-box th { background: #0f172a; padding: 1rem 1.25rem; text-align: left; font-size: 0.78rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .orders-box td { padding: 1rem 1.25rem; border-top: 1px solid #1e3a5f; font-size: 0.88rem; vertical-align: middle; }
+    .orders-box tr:hover td { background: #1a2744; }
+    .order-img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #334155; }
+    .badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-processing { background: #422006; color: #fb923c; }
+    .badge-shipped { background: #172554; color: #60a5fa; }
+    .badge-delivered { background: #052e16; color: #4ade80; }
+
+    /* Action buttons */
+    .btn-ship { background: #1d4ed8; color: #fff; border: none; padding: 0.4rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s; }
+    .btn-ship:hover { background: #2563eb; }
+    .btn-deliver { background: #166534; color: #fff; border: none; padding: 0.4rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s; }
+    .btn-deliver:hover { background: #15803d; }
+    .done-text { color: #4ade80; font-weight: 700; font-size: 0.85rem; }
+
+    /* Loading / Empty */
+    .loading { text-align: center; padding: 4rem; color: #475569; font-size: 1rem; }
+    .error-box { background: #450a0a; border: 1px solid #7f1d1d; border-radius: 12px; padding: 1rem 1.5rem; color: #fca5a5; margin-bottom: 1rem; font-size: 0.9rem; }
+
+    /* URL config */
+    .url-bar { background: #1e293b; border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; display:flex; gap:0.75rem; align-items:center; border: 1px solid #334155; }
+    .url-bar input { background: #0f172a; border: 1px solid #475569; color: #e2e8f0; padding: 0.5rem 1rem; border-radius: 8px; flex:1; font-size: 0.9rem; outline: none; }
+    .url-bar input:focus { border-color: #38bdf8; }
+    .url-bar button { background: #0ea5e9; color: #fff; border: none; padding: 0.5rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; }
+    .url-bar label { color: #94a3b8; font-size: 0.85rem; white-space: nowrap; }
+
+    @media(max-width:768px){
+      .stats { grid-template-columns: repeat(2,1fr); }
+      .orders-box { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <div class="dot"></div>
+    <h1>🤖 NexCart AI Panel</h1>
+  </div>
+  <div style="display:flex;gap:1rem;align-items:center">
+    <span class="status-pill" id="conn-status">● Connecting...</span>
+    <button class="refresh-btn" onclick="loadOrders()">⟳ Refresh</button>
+  </div>
+</header>
+
+<section style="padding:1.5rem 2rem 0">
+  <div class="url-bar">
+    <label>🌐 NexCart API URL:</label>
+    <input id="api-url" type="text" value="https://puny-numbers-exist.loca.lt" placeholder="https://your-tunnel-url.loca.lt" />
+    <button onclick="saveUrl()">Connect</button>
+  </div>
+  <div id="error-msg" style="display:none" class="error-box"></div>
+</section>
+
+<!-- Stats -->
+<section class="stats">
+  <div class="stat-card blue">
+    <div class="stat-label">Total Orders</div>
+    <div class="stat-val" id="stat-total">—</div>
+    <div class="stat-sub">All time</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-label">Pending Pickup</div>
+    <div class="stat-val" id="stat-pending">—</div>
+    <div class="stat-sub">Need to ship</div>
+  </div>
+  <div class="stat-card blue" style="border-color:#1e40af">
+    <div class="stat-label">In Transit</div>
+    <div class="stat-val" id="stat-shipped" style="color:#818cf8">—</div>
+    <div class="stat-sub">Out for delivery</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Total Revenue</div>
+    <div class="stat-val" id="stat-revenue">—</div>
+    <div class="stat-sub">Delivered orders</div>
+  </div>
+</section>
+
+<div class="content">
+  <!-- AI Insights -->
+  <div class="ai-box">
+    <h3>🧠 AI Insights</h3>
+    <div class="ai-insight" id="ai-insight">Loading insights...</div>
+  </div>
+
+  <!-- Orders Table -->
+  <div class="section-title">📦 Live Order Queue</div>
+  <div class="orders-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Order ID</th>
+          <th>Customer</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="orders-body">
+        <tr><td colspan="7" class="loading">Connecting to NexCart...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // ── CONFIG ──────────────────────────────────────────────
+  let BASE_URL = localStorage.getItem('nexcart_url') || 'https://puny-numbers-exist.loca.lt';
+  document.getElementById('api-url').value = BASE_URL;
+
+  function saveUrl() {
+    BASE_URL = document.getElementById('api-url').value.trim().replace(/\/$/, '');
+    localStorage.setItem('nexcart_url', BASE_URL);
+    loadOrders();
+  }
+
+  const HEADERS = {
+    'bypass-tunnel-reminder': 'true',
+    'Content-Type': 'application/json'
+  };
+
+  // ── LOAD ORDERS ─────────────────────────────────────────
+  async function loadOrders() {
+    hideError();
+    try {
+      const res = await fetch(`${BASE_URL}/api/orders`, { headers: HEADERS });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const orders = await res.json();
+      renderOrders(orders);
+      renderStats(orders);
+      renderAI(orders);
+      setStatus(true);
+    } catch (e) {
+      setStatus(false);
+      showError(`Cannot connect to NexCart API. Make sure the tunnel is running on Computer 1.<br><b>Error:</b> ${e.message}`);
+      document.getElementById('orders-body').innerHTML = '<tr><td colspan="7" class="loading">❌ Connection failed. Check API URL above.</td></tr>';
+    }
+  }
+
+  // ── RENDER ORDERS TABLE ──────────────────────────────────
+  function renderOrders(orders) {
+    const tbody = document.getElementById('orders-body');
+    if (orders.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading">No orders yet. Place an order from the storefront!</td></tr>';
+      return;
+    }
+    tbody.innerHTML = orders.map(o => {
+      const statusClass = (o.delivery || 'Processing').toLowerCase();
+      const badgeClass = `badge badge-${statusClass}`;
+      const imgSrc = o.img || 'https://via.placeholder.com/44';
+      const price = typeof o.price === 'number' ? `₹${o.price.toLocaleString('en-IN')}` : o.price;
+
+      let actionBtn = '';
+      if (o.delivery === 'Processing' || !o.delivery) {
+        actionBtn = `<button class="btn-ship" onclick="updateStatus('${o.id}', 'Shipped')">🚚 Ship</button>`;
+      } else if (o.delivery === 'Shipped') {
+        actionBtn = `<button class="btn-deliver" onclick="updateStatus('${o.id}', 'Delivered')">✅ Delivered</button>`;
+      } else {
+        actionBtn = `<span class="done-text">✔ Done</span>`;
+      }
+
+      return `
+        <tr id="row-${o.id.replace('#','')}">
+          <td>
+            <div style="display:flex;align-items:center;gap:0.75rem">
+              <img src="${imgSrc}" class="order-img" onerror="this.src='https://via.placeholder.com/44'" />
+              <span style="font-weight:600">${o.product || '—'}</span>
+            </div>
+          </td>
+          <td style="color:#64748b;font-size:0.8rem">${o.id}</td>
+          <td>${o.customer || '—'}</td>
+          <td style="font-weight:700;color:#38bdf8">${price}</td>
+          <td><span class="${badgeClass}">${o.delivery || 'Processing'}</span></td>
+          <td style="color:#64748b;font-size:0.8rem">${o.date || '—'}</td>
+          <td>${actionBtn}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  // ── UPDATE STATUS ────────────────────────────────────────
+  async function updateStatus(id, status) {
+    try {
+      const encodedId = encodeURIComponent(id);
+      const res = await fetch(`${BASE_URL}/api/orders/${encodedId}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ delivery: status })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      loadOrders(); // Refresh
+    } catch (e) {
+      showError(`Failed to update order status: ${e.message}`);
+    }
+  }
+
+  // ── STATS ────────────────────────────────────────────────
+  function renderStats(orders) {
+    const total = orders.length;
+    const pending = orders.filter(o => (o.delivery || 'Processing') === 'Processing').length;
+    const shipped = orders.filter(o => o.delivery === 'Shipped').length;
+    const revenue = orders
+      .filter(o => o.delivery === 'Delivered')
+      .reduce((sum, o) => sum + (parseFloat(o.price) || 0), 0);
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-pending').textContent = pending;
+    document.getElementById('stat-shipped').textContent = shipped;
+    document.getElementById('stat-revenue').textContent = revenue > 0 ? `₹${revenue.toLocaleString('en-IN')}` : '₹0';
+  }
+
+  // ── AI INSIGHTS ──────────────────────────────────────────
+  function renderAI(orders) {
+    const total = orders.length;
+    const pending = orders.filter(o => (o.delivery || 'Processing') === 'Processing').length;
+    const shipped = orders.filter(o => o.delivery === 'Shipped').length;
+    const delivered = orders.filter(o => o.delivery === 'Delivered').length;
+    const revenue = orders.filter(o => o.delivery === 'Delivered').reduce((s, o) => s + (parseFloat(o.price) || 0), 0);
+
+    // Top product
+    const productCount = {};
+    orders.forEach(o => { productCount[o.product] = (productCount[o.product] || 0) + 1; });
+    const topProduct = Object.entries(productCount).sort((a,b)=>b[1]-a[1])[0];
+
+    let insight = '';
+
+    if (total === 0) {
+      insight = '🛒 No orders yet. Once customers place orders on the storefront, insights will appear here automatically.';
+    } else {
+      const fulfillRate = total > 0 ? Math.round((delivered / total) * 100) : 0;
+      insight = `
+        📊 You have <span>${total} total orders</span> — 
+        <span>${pending} pending</span>, 
+        <span>${shipped} in transit</span>, 
+        <span>${delivered} delivered</span>.<br>
+        💰 Total revenue from delivered orders: <span>₹${revenue.toLocaleString('en-IN')}</span>.<br>
+        📈 Fulfillment rate: <span>${fulfillRate}%</span>.
+        ${topProduct ? `<br>🏆 Best-selling product: <span>${topProduct[0]}</span> with ${topProduct[1]} order(s).` : ''}
+        ${pending > 3 ? `<br>⚠️ <span>High pending backlog!</span> Consider shipping ${pending} pending orders soon.` : ''}
+        ${fulfillRate === 100 && total > 0 ? `<br>🌟 <span>Perfect fulfillment rate!</span> All orders delivered.` : ''}
+      `;
+    }
+    document.getElementById('ai-insight').innerHTML = insight;
+  }
+
+  // ── HELPERS ──────────────────────────────────────────────
+  function setStatus(ok) {
+    const el = document.getElementById('conn-status');
+    el.textContent = ok ? '● Connected' : '● Disconnected';
+    el.style.background = ok ? '#052e16' : '#450a0a';
+    el.style.color = ok ? '#22c55e' : '#f87171';
+    el.style.borderColor = ok ? '#166534' : '#7f1d1d';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.innerHTML = '⚠️ ' + msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-msg').style.display = 'none';
+  }
+
+  // ── AUTO REFRESH every 10 seconds ───────────────────────
+  loadOrders();
+  setInterval(loadOrders, 10000);
+</script>
+</body>
+</html>
